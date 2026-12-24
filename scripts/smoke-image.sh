@@ -5,6 +5,7 @@ set -Eeuo pipefail
 image="${1:?expected built image}"
 name="poetry-smoke-${RANDOM}-$$"
 volume="$name-data"
+network="$name-network"
 cleanup() {
   local result=$?
   if (( result != 0 )); then
@@ -13,29 +14,54 @@ cleanup() {
   fi
   docker rm -f "$name" >/dev/null 2>&1 || true
   docker volume rm "$volume" >/dev/null 2>&1 || true
+  docker network rm "$network" >/dev/null 2>&1 || true
   return "$result"
 }
 trap cleanup EXIT
+docker network create "$network" >/dev/null
 docker volume create "$volume" >/dev/null
-docker run -d --name "$name" -p 127.0.0.1::1927 -v "$volume:/data" "$image" >/dev/null
-port="$(docker port "$name" 1927/tcp | awk -F: 'NR==1 { print $NF }')"
-url="http://127.0.0.1:$port"
-wait_healthy() {
-  for _ in $(seq 1 30); do
-    if curl -fsS "$url/healthz" >/dev/null 2>&1; then return 0; fi
-    test "$(docker inspect --format '{{.State.Running}}' "$name")" = true || return 1
-    sleep 1
-  done
-  curl -fsS "$url/healthz"
+docker run -d --name "$name" --network "$network" -v "$volume:/data" "$image" >/dev/null
+
+# Probe from another container on a private network, exactly as Caddy will.
+# Docker can allocate a different ephemeral host port on restart.
+smoke() {
+  docker run --rm -i --network "$network" --entrypoint node "$image" --input-type=module - "$name" <<'JS'
+import assert from "node:assert/strict";
+import { request } from "node:http";
+import { setTimeout as delay } from "node:timers/promises";
+const base = "http://" + process.argv[2] + ":1927";
+async function get(path, host) {
+  const result = await new Promise((resolve, reject) => {
+    const req = request(base + path, { headers: { Host: host } }, response => {
+      let body = "";
+      response.setEncoding("utf8");
+      response.on("data", chunk => body += chunk);
+      response.on("end", () => resolve({ status: response.statusCode, body }));
+      response.on("error", reject);
+    });
+    req.setTimeout(3000, () => req.destroy(new Error("Smoke request timed out")));
+    req.on("error", reject).end();
+  });
+  assert.equal(result.status, 200, path);
+  return result.body;
 }
-wait_healthy
-test "$(curl -fsS "$url/healthz")" = ok
-curl -fsS -H 'Host: poetry.lol' "$url/eksandr/poems/1703" | grep 'Пролог' >/dev/null
-curl -fsS -H 'Host: kyiv-syntax.poetry.lol' "$url/" | grep 'Київський синтаксис' >/dev/null
-curl -fsS -H 'Host: kyiv-syntax.poetry.lol' "$url/style.css" >/dev/null
+for (let attempt = 0; ; attempt++) {
+  try {
+    assert.equal(await get("/healthz", "poetry.lol"), "ok\n");
+    break;
+  } catch (error) {
+    if (attempt >= 29) throw error;
+    await delay(1000);
+  }
+}
+assert.match(await get("/eksandr/poems/1703", "poetry.lol"), /Пролог/);
+assert.match(await get("/", "kyiv-syntax.poetry.lol"), /Київський синтаксис/);
+assert.match(await get("/style.css", "kyiv-syntax.poetry.lol"), /@font-face/);
+JS
+}
+smoke
 docker exec "$name" node --input-type=module -e 'import fs from "node:fs"; if(process.getuid()===0||!fs.existsSync("/data/readers.sqlite"))process.exit(1)'
 docker exec "$name" node --input-type=module -e 'import {DatabaseSync} from "node:sqlite"; const db=new DatabaseSync("/data/readers.sqlite"); db.prepare("INSERT INTO accounts VALUES (?)").run("volume-smoke-test"); db.close()'
 docker restart "$name" >/dev/null
-wait_healthy
-test "$(curl -fsS "$url/healthz")" = ok
-docker exec "$name" node --input-type=module -e 'import {DatabaseSync} from "node:sqlite"; const db=new DatabaseSync("/data/readers.sqlite"); if(!db.prepare("SELECT id FROM accounts WHERE id=?").get("volume-smoke-test"))process.exit(1); db.close()' 
+smoke
+docker exec "$name" node --input-type=module -e 'import {DatabaseSync} from "node:sqlite"; const db=new DatabaseSync("/data/readers.sqlite"); if(!db.prepare("SELECT id FROM accounts WHERE id=?").get("volume-smoke-test"))process.exit(1); db.close()'
