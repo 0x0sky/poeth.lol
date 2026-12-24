@@ -39,7 +39,7 @@ export function application({
   return http.createServer(async (req, res) => {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "private, no-store");
-    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("Referrer-Policy", "same-origin");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader(
       "Content-Security-Policy",
@@ -91,7 +91,7 @@ export function application({
         return missing();
       if (onPress && path === "/") {
         const absolute = read(routes[press])
-          .replaceAll('href="/', 'href="' + origin + "/")
+          .replace(/(<a\b[^>]*?\shref=")\//g, "$1" + origin + "/")
           .replace(origin + press + '"', 'https://kyiv_syntax.poetry.lol/"')
           .replaceAll(origin + press + '"', 'https://kyiv_syntax.poetry.lol/"');
         return res.end(absolute);
