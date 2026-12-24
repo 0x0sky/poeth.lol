@@ -16,10 +16,10 @@ Only serve the Node app behind HTTPS. Never expose the checkout, private volume 
 ## Маршрути
 
 poetry.lol/eksandr/poems/1703 — відкритий пролог. Сторінки від ?page=2 вимагають права читання.
-Caddy маршрутизує poetry.lol і *.poetry.lol до одного застосунку зі збереженим Host. Застосунок розпізнає kyiv_syntax.poetry.lol і kyiv-syntax.poetry.lol; невідомі піддомени повертають 404.
+Caddy маршрутизує poetry.lol і *.poetry.lol до одного застосунку зі збереженим Host. Канонічний хост — ks.poetry.lol. Caddy перенаправляє kyiv_syntax.poetry.lol, kyiv-syntax.poetry.lol і kyiv-synantax.poetry.lol на ks.poetry.lol (308, зі збереженням шляху та query); застосунок підтримує ті самі редиректи. Невідомі піддомени повертають 404.
 Налаштуйте wildcard TLS і перевірте підтримку підкреслення на проксі та в клієнтах.
 До перевірки залиште PRESS_LIVE вимкненим. На головному сайті працюватиме /publishers/kyiv-syntax.
-PRESS_LIVE=1 увімкне перехід на https://kyiv_syntax.poetry.lol. Написання через дефіс залишається сумісним псевдонімом. Сесії та оплата лише на poetry.lol.
+PRESS_LIVE=1 увімкне перехід на https://ks.poetry.lol. Сесії та оплата лише на poetry.lol.
 
 ## Акаунти
 
@@ -48,6 +48,6 @@ smokes the container, publishes a SHA tag and attests the immutable digest.
 It never dispatches an infrastructure deploy.
 
 Deployment placement and public routing belong to aiaiaiai-org/infra. The initial HTTPS
-publisher host is kyiv_syntax.poetry.lol; kyiv-syntax remains a supported alias.
+publisher host is ks.poetry.lol; the three legacy aliases redirect permanently.
 The wildcard certificate and client compatibility must be verified. Before DNS cutover, leave
 PRESS_LIVE unset locally. See the infra candidate for DNS, deployment and rollback.

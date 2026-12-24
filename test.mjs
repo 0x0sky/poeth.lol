@@ -98,18 +98,33 @@ test("Public catalog, publisher hosts and publication lock", async (t) => {
     );
     assert.ok(r.body.includes('rel="canonical"'));
   }
-  for (const host of ["kyiv_syntax.poetry.lol", "kyiv-syntax.poetry.lol"]) {
+  for (const host of ["ks.poetry.lol"]) {
     const r = await get("/", "", host);
     assert.match(r.body, /Київський синтаксис/);
-    assert.match(
-      r.body,
-      /rel="canonical" href="https:\/\/kyiv_syntax\.poetry\.lol\/"/,
-    );
+    assert.match(r.body, /rel="canonical" href="https:\/\/ks\.poetry\.lol\/"/);
     assert.equal((await get("/healthz", "", host)).body, "ok\n");
     assert.match(r.body, /https:\/\/poetry.lol\/eksandr\/poems\/1703/);
     assert.match(r.body, /t.me\/kyiv_syntax/);
     // CSP 'self' blocks assets loaded from another host.
     assert.match(r.body, /<link rel="stylesheet" href="\/style.css">/);
+  }
+  for (const host of [
+    "kyiv_syntax.poetry.lol",
+    "kyiv-syntax.poetry.lol",
+    "kyiv-synantax.poetry.lol",
+  ]) {
+    for (const path of [
+      "/",
+      "/style.css",
+      "/?ref=publisher",
+      work + "?page=1",
+    ]) {
+      for (const method of ["GET", "HEAD"]) {
+        const response = await get(path, "", host, method);
+        assert.equal(response.status, 308);
+        assert.equal(response.location, "https://ks.poetry.lol" + path);
+      }
+    }
   }
   for (const path of ["/", "/account", "/auth/start", "/healthz", work]) {
     assert.equal(

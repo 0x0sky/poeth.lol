@@ -30,19 +30,20 @@ import assert from "node:assert/strict";
 import { request } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
 const base = "http://" + process.argv[2] + ":1927";
-async function get(path, host, status = 200) {
+async function get(path, host, status = 200, location) {
   const result = await new Promise((resolve, reject) => {
     const req = request(base + path, { headers: { Host: host } }, response => {
       let body = "";
       response.setEncoding("utf8");
       response.on("data", chunk => body += chunk);
-      response.on("end", () => resolve({ status: response.statusCode, body }));
+      response.on("end", () => resolve({ status: response.statusCode, body, location: response.headers.location }));
       response.on("error", reject);
     });
     req.setTimeout(3000, () => req.destroy(new Error("Smoke request timed out")));
     req.on("error", reject).end();
   });
   assert.equal(result.status, status, path);
+  if (location) assert.equal(result.location, location);
   return result.body;
 }
 for (let attempt = 0; ; attempt++) {
@@ -55,9 +56,10 @@ for (let attempt = 0; ; attempt++) {
   }
 }
 assert.match(await get("/eksandr/poems/1703", "poetry.lol"), /Пролог/);
-for (const host of ["kyiv_syntax.poetry.lol", "kyiv-syntax.poetry.lol"]) {
-  assert.match(await get("/", host), /Київський синтаксис/);
-  assert.match(await get("/style.css", host), /@font-face/);
+assert.match(await get("/", "ks.poetry.lol"), /Київський синтаксис/);
+assert.match(await get("/style.css", "ks.poetry.lol"), /@font-face/);
+for (const host of ["kyiv_syntax.poetry.lol", "kyiv-syntax.poetry.lol", "kyiv-synantax.poetry.lol"]) {
+  await get("/?ref=alias", host, 308, "https://ks.poetry.lol/?ref=alias");
 }
 await get("/", "unregistered.poetry.lol", 404);
 JS

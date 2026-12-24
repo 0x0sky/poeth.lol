@@ -16,8 +16,10 @@ import { execFileSync } from "node:child_process";
 const origin = "https://poetry.lol";
 const hosts = [
   "poetry.lol",
+  "ks.poetry.lol",
   "kyiv_syntax.poetry.lol",
   "kyiv-syntax.poetry.lol",
+  "kyiv-synantax.poetry.lol",
 ];
 const listen = async (server) => {
   await new Promise((resolve, reject) => {
@@ -115,7 +117,7 @@ test(
     );
     const tlsPort = await listen(tls);
     t.after(() => close(tls));
-    // CONNECT only the three fixture names to the local TLS listener.
+    // CONNECT only the fixture names to the local TLS listener.
     const proxy = createProxy((req, res) => {
       res.writeHead(403);
       res.end();
@@ -208,7 +210,15 @@ test(
       /Реєстрація ще не відкрита/,
     );
 
-    for (const host of hosts.slice(1)) {
+    for (const alias of hosts.slice(2)) {
+      const response = await page.goto("https://" + alias + "/?ref=alias");
+      assert.equal(response.status(), 200);
+      assert.equal(page.url(), "https://ks.poetry.lol/?ref=alias");
+      const redirected = await response.request().redirectedFrom().response();
+      assert.equal(redirected.status(), 308);
+    }
+
+    for (const host of ["ks.poetry.lol"]) {
       const errors = [];
       const assetResponses = [];
       const onConsole = (msg) => {
