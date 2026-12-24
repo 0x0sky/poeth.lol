@@ -15,7 +15,7 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/source/1.md ./source/1.md
 COPY package.json app.mjs catalog.mjs format.mjs identity.mjs store.mjs server.mjs ./
-RUN mkdir /data && chown node:node /data
+RUN mkdir /data && touch /data/.volume-initialized && chown -R node:node /data && chmod 700 /data
 USER node
 EXPOSE 1927
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD ["node","-e","fetch('http://127.0.0.1:1927/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
