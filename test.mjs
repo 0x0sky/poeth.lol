@@ -60,6 +60,7 @@ async function setup(t, published) {
               location: r.headers.location,
               cookie: r.headers["set-cookie"]?.at(-1).split(";")[0],
               cache: r.headers["cache-control"],
+              referrer: r.headers["referrer-policy"],
             }),
           );
         },
@@ -102,8 +103,12 @@ test("Public catalog, publisher hosts and publication lock", async (t) => {
     assert.match(r.body, /Київський синтаксис/);
     assert.match(r.body, /https:\/\/poetry.lol\/eksandr\/poems\/1703/);
     assert.match(r.body, /t.me\/kyiv_syntax/);
+    // CSP 'self' blocks assets loaded from another host.
+    assert.match(r.body, /<link rel="stylesheet" href="\/style.css">/);
   }
   assert.match((await get(work)).body, /Пролог/);
+  // "no-referrer" makes browsers send "Origin: null" on form posts.
+  assert.equal((await get("/account", session)).referrer, "same-origin");
   assert.equal(
     (await get("/checkout", session, "poetry.lol", "POST")).status,
     409,
