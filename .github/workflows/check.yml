@@ -18,3 +18,7 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+      - name: Build and smoke the reader container
+        run: |
+          docker build -t poetry-lol:ci .
+          bash scripts/smoke-image.sh poetry-lol:ci

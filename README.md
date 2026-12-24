@@ -19,7 +19,7 @@ poetry.lol/eksandr/poems/1703 — відкритий пролог. Сторін�
 kyiv_syntax.poetry.lol та kyiv-syntax.poetry.lol мають вести на той самий сервер зі збереженим Host.
 Налаштуйте wildcard TLS і перевірте підтримку підкреслення на проксі та в клієнтах.
 До перевірки залиште PRESS_LIVE вимкненим. На головному сайті працюватиме /publishers/kyiv-syntax.
-PRESS_LIVE=1 увімкне перехід на окремий хост. Сесії та оплата лише на poetry.lol.
+PRESS_LIVE=1 увімкне перехід на https://kyiv-syntax.poetry.lol. Підкреслення лишається сумісним псевдонімом лише за наявності перевіреного TLS. Сесії та оплата лише на poetry.lol.
 
 ## Акаунти
 
@@ -36,3 +36,18 @@ PRESS_LIVE=1 увімкне перехід на окремий хост. Сес�
 4. Адаптер має реалізувати origin, checkout({id,amount,currency,returnUrl}) та status(id).
 Checkout має повторно використовувати замовлення за id. Status звертається до провайдера із сервера, перевіряє отримувача, ідентифікатор, валюту й фактичну суму та повертає {id,amount,currency,state}. Підтримані стани pending, paid, refunded. Надати доступ тільки після остаточного списання. Повернення з оплати саме по собі доступу не дає.
 5. Перед підключенням живих платежів потрібні інтеграційні тести обраного провайдера, перевірка повторів, відмов, повернень, зміни ціни й повторної покупки. Поточна версія блокує повторну покупку поверненого замовлення.
+
+## Container release
+
+Build with `docker build -t poetry-lol:local .` and verify using
+`bash scripts/smoke-image.sh poetry-lol:local`.
+The non-root runtime listens on port 1927, provides /healthz and stores SQLite in /data.
+The production image copies only the public prologue and generated public assets.
+The manual Publish reader image workflow tests the exact master revision, builds and
+smokes the container, publishes a SHA tag and attests the immutable digest.
+It never dispatches an infrastructure deploy.
+
+Deployment placement and public routing belong to aiaiaiai-org/infra. The initial HTTPS
+publisher host is kyiv-syntax.poetry.lol; kyiv_syntax remains a supported alias only
+when a valid TLS certificate and ingress have been verified. Before DNS cutover, leave
+PRESS_LIVE unset locally. See the infra candidate for DNS, deployment and rollback.

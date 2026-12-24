@@ -1,0 +1,51 @@
+# © 2026 aiaiaiai · aiaiaiai.org
+# SPDX-License-Identifier: MPL-2.0
+name: Publish reader image
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+  attestations: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - name: Build and smoke the exact revision
+        run: |
+          docker build --tag "ghcr.io/0x0sky/poetry.lol:$GITHUB_SHA" .
+          bash scripts/smoke-image.sh "ghcr.io/0x0sky/poetry.lol:$GITHUB_SHA"
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push verified image
+        id: push
+        run: |
+          set -Eeuo pipefail
+          image="ghcr.io/0x0sky/poetry.lol:$GITHUB_SHA"
+          docker push "$image"
+          digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$image")"
+          [[ "$digest" =~ ^ghcr\.io/0x0sky/poetry\.lol@sha256:[a-f0-9]{64}$ ]]
+          echo "digest=${digest#*@}" >>"$GITHUB_OUTPUT"
+          echo "Image: $digest" >>"$GITHUB_STEP_SUMMARY"
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ghcr.io/0x0sky/poetry.lol
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true

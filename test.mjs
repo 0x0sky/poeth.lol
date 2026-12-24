@@ -101,11 +101,18 @@ test("Public catalog, publisher hosts and publication lock", async (t) => {
   for (const host of ["kyiv_syntax.poetry.lol", "kyiv-syntax.poetry.lol"]) {
     const r = await get("/", "", host);
     assert.match(r.body, /Київський синтаксис/);
+    assert.match(
+      r.body,
+      /rel="canonical" href="https:\/\/kyiv-syntax\.poetry\.lol\/"/,
+    );
+    assert.equal((await get("/healthz", "", host)).body, "ok\n");
     assert.match(r.body, /https:\/\/poetry.lol\/eksandr\/poems\/1703/);
     assert.match(r.body, /t.me\/kyiv_syntax/);
     // CSP 'self' blocks assets loaded from another host.
     assert.match(r.body, /<link rel="stylesheet" href="\/style.css">/);
   }
+  assert.equal((await get("/healthz")).status, 200);
+  assert.equal((await get("/healthz")).body, "ok\n");
   assert.match((await get(work)).body, /Пролог/);
   // "no-referrer" makes browsers send "Origin: null" on form posts.
   assert.equal((await get("/account", session)).referrer, "same-origin");

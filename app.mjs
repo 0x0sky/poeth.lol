@@ -10,6 +10,7 @@ const routes = JSON.parse(read("routes.json")),
 const work = "/eksandr/poems/1703",
   press = "/publishers/kyiv-syntax";
 const origin = "https://poetry.lol";
+const publisherOrigin = "https://kyiv-syntax.poetry.lol";
 const types = {
   xml: "application/xml",
   txt: "text/plain",
@@ -89,11 +90,16 @@ export function application({
         return missing();
       if (method === "POST" && !["/logout", "/checkout"].includes(path))
         return missing();
+      if (path === "/healthz" && (method === "GET" || method === "HEAD")) {
+        // The server has loaded the public build and opened its persistent store.
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        return res.end("ok\n");
+      }
       if (onPress && path === "/") {
         const absolute = read(routes[press])
           .replace(/(<a\b[^>]*?\shref=")\//g, "$1" + origin + "/")
-          .replace(origin + press + '"', 'https://kyiv_syntax.poetry.lol/"')
-          .replaceAll(origin + press + '"', 'https://kyiv_syntax.poetry.lol/"');
+          .replace(origin + press + '"', publisherOrigin + '/"')
+          .replaceAll(origin + press + '"', publisherOrigin + '/"');
         return res.end(absolute);
       }
       if (onPress && Object.hasOwn(routes, path))
@@ -254,7 +260,7 @@ export function application({
         host === "poetry.lol" &&
         process.env.PRESS_LIVE === "1"
       )
-        return go("https://kyiv_syntax.poetry.lol/");
+        return go(publisherOrigin + "/");
       if (Object.hasOwn(routes, path)) {
         if (page === "1") return go(path);
         return res.end(read(routes[path]));
