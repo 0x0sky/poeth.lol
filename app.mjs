@@ -10,6 +10,12 @@ const routes = JSON.parse(read("routes.json")),
 const work = "/eksandr/poems/1703",
   press = "/publishers/kyiv-syntax";
 const origin = "https://poetry.lol";
+const publisherOrigin = "https://ks.poetry.lol";
+const publisherAliases = new Set([
+  "kyiv_syntax.poetry.lol",
+  "kyiv-syntax.poetry.lol",
+  "kyiv-synantax.poetry.lol",
+]);
 const types = {
   xml: "application/xml",
   txt: "text/plain",
@@ -54,8 +60,8 @@ export function application({
         ),
       );
     }
-    function go(location) {
-      res.writeHead(303, { Location: location });
+    function go(location, status = 303) {
+      res.writeHead(status, { Location: location });
       res.end();
     }
     function cookie(key, value, age) {
@@ -73,10 +79,11 @@ export function application({
       const u = new URL(origin + req.url);
       const path = u.pathname;
       const host = req.headers.host?.split(":")[0].toLowerCase();
-      const onPress = [
-        "kyiv_syntax.poetry.lol",
-        "kyiv-syntax.poetry.lol",
-      ].includes(host);
+      if (publisherAliases.has(host))
+        return go(publisherOrigin + path + u.search, 308);
+      const onPress = host === "ks.poetry.lol";
+      // The wildcard ingress delegates publisher host resolution to the catalog.
+      if (host?.endsWith(".poetry.lol") && !onPress) return missing();
       const method = req.method;
       if (method !== "GET" && method !== "HEAD" && method !== "POST")
         return missing();
@@ -89,11 +96,16 @@ export function application({
         return missing();
       if (method === "POST" && !["/logout", "/checkout"].includes(path))
         return missing();
+      if (path === "/healthz" && (method === "GET" || method === "HEAD")) {
+        // The server has loaded the public build and opened its persistent store.
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        return res.end("ok\n");
+      }
       if (onPress && path === "/") {
         const absolute = read(routes[press])
           .replace(/(<a\b[^>]*?\shref=")\//g, "$1" + origin + "/")
-          .replace(origin + press + '"', 'https://kyiv_syntax.poetry.lol/"')
-          .replaceAll(origin + press + '"', 'https://kyiv_syntax.poetry.lol/"');
+          .replace(origin + press + '"', publisherOrigin + '/"')
+          .replaceAll(origin + press + '"', publisherOrigin + '/"');
         return res.end(absolute);
       }
       if (onPress && Object.hasOwn(routes, path))
@@ -254,7 +266,7 @@ export function application({
         host === "poetry.lol" &&
         process.env.PRESS_LIVE === "1"
       )
-        return go("https://kyiv_syntax.poetry.lol/");
+        return go(publisherOrigin + "/" + u.search, 308);
       if (Object.hasOwn(routes, path)) {
         if (page === "1") return go(path);
         return res.end(read(routes[path]));
