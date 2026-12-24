@@ -16,10 +16,9 @@ Only serve the Node app behind HTTPS. Never expose the checkout, private volume 
 ## Маршрути
 
 poetry.lol/eksandr/poems/1703 — відкритий пролог. Сторінки від ?page=2 вимагають права читання.
-Caddy маршрутизує poetry.lol і *.poetry.lol до одного застосунку зі збереженим Host. Канонічний хост — ks.poetry.lol. Caddy перенаправляє kyiv_syntax.poetry.lol, kyiv-syntax.poetry.lol і kyiv-synantax.poetry.lol на ks.poetry.lol (308, зі збереженням шляху та query); застосунок підтримує ті самі редиректи. Застосунок також перенаправляє www.poetry.lol на poetry.lol (308). Невідомі піддомени повертають 404.
+Caddy маршрутизує poetry.lol і *.poetry.lol до одного застосунку зі збереженим Host. Канонічний хост — ks.poetry.lol. Видавництва й псевдоніми визначаються лише в catalog.mjs; застосунок перенаправляє kyiv_syntax.poetry.lol, kyiv-syntax.poetry.lol і kyiv-synantax.poetry.lol на ks.poetry.lol (308, зі збереженням шляху та query). Застосунок також перенаправляє www.poetry.lol на poetry.lol (308). Невідомі піддомени повертають 404.
 Налаштуйте wildcard TLS і перевірте підтримку підкреслення на проксі та в клієнтах.
-До перевірки залиште PRESS_LIVE вимкненим. На головному сайті працюватиме /publishers/kyiv-syntax.
-PRESS_LIVE=1 увімкне перехід на https://ks.poetry.lol. Сесії та оплата лише на poetry.lol.
+До перевірки залиште PRESS_LIVE=0: /publishers/kyiv-syntax працює й залишається canonical у sitemap головного домену. Після перевірки DNS і wildcard HTTPS окремо застосуйте PRESS_LIVE=1 через контракт розгортання. Це вмикає 308 на https://ks.poetry.lol, canonical і sitemap самого видавництва та прибирає застарілий маршрут із sitemap головного домену. Сесії та оплата лише на poetry.lol.
 
 ## Акаунти
 
@@ -43,8 +42,7 @@ Build with `docker build -t poetry-lol:local .` and verify using
 `bash scripts/smoke-image.sh poetry-lol:local`.
 The non-root runtime listens on port 1927, provides /healthz and stores SQLite in /data.
 The production image copies only the public prologue and generated public assets.
-The manual Publish reader image workflow tests the exact master revision, builds and
-smokes the container, publishes a SHA tag and attests the immutable digest.
+The manual Publish reader image workflow builds, tests and smokes the exact master revision with read-only permissions. A separate privileged job downloads the immutable same-run image artifact, verifies its checksum and image ID, pushes the SHA tag and attests the digest. It never runs the image or installs dependencies.
 It never dispatches an infrastructure deploy.
 
 Deployment placement and public routing belong to aiaiaiai-org/infra. The initial HTTPS

@@ -23,8 +23,11 @@ const server = application({
   payment: null,
 }).listen(Number(env.PORT || 3000), () => console.log("listening"));
 // PID 1 in a container ignores signals that have no handler.
+let stopping = false;
 for (const signal of ["SIGTERM", "SIGINT"])
-  process.once(signal, () => {
+  process.on(signal, () => {
+    if (stopping) return;
+    stopping = true;
     server.close(() => {
       db.close();
       process.exit(0);
