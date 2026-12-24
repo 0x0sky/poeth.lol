@@ -1,0 +1,148 @@
+// © 2026 aiaiaiai · aiaiaiai.org
+// SPDX-License-Identifier: MPL-2.0
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { store } from "./store.mjs";
+import { application } from "./app.mjs";
+import { request } from "node:http";
+import fs from "node:fs";
+const work = "/eksandr/poems/1703";
+async function setup(t, published) {
+  const db = store(":memory:");
+  let status = "pending",
+    amount = 1234;
+  const payment = {
+    origin: "https://test.invalid",
+    checkout: async ({ id }) => "https://test.invalid/" + id,
+    status: async (id) => ({ id, amount, currency: "UAH", state: status }),
+  };
+  const identity = {
+    start: async (f) => "https://auth.invalid/?state=" + f.state,
+    finish: async () => "first",
+  };
+  const app = application({
+    db,
+    published,
+    pages: ["PRIVATE_TEST <p>"],
+    identity,
+    payment,
+    price: 1234,
+  });
+  await new Promise((resolve) => app.listen(0, "127.0.0.1", resolve));
+  t.after(() => {
+    app.close();
+    db.close();
+  });
+  const get = (
+    path,
+    cookie = "",
+    host = "poetry.lol",
+    method = "GET",
+    origin = "https://poetry.lol",
+  ) =>
+    new Promise((resolve, reject) => {
+      request(
+        {
+          hostname: "127.0.0.1",
+          port: app.address().port,
+          method,
+          path,
+          headers: { cookie, host, origin },
+        },
+        (r) => {
+          let body = "";
+          r.setEncoding("utf8");
+          r.on("data", (x) => (body += x));
+          r.on("end", () =>
+            resolve({
+              status: r.statusCode,
+              body,
+              location: r.headers.location,
+              cookie: r.headers["set-cookie"]?.at(-1).split(";")[0],
+              cache: r.headers["cache-control"],
+            }),
+          );
+        },
+      )
+        .on("error", reject)
+        .end();
+    });
+  const login = await get("/auth/start");
+  const callback =
+    "/auth/callback?code=fake&state=" +
+    new URL(login.location).searchParams.get("state");
+  assert.equal((await get(callback + "bad", login.cookie)).status, 400);
+  const account = await get(callback, login.cookie);
+  assert.equal(account.location, "/account");
+  assert.equal((await get(callback, login.cookie)).status, 400);
+  return {
+    get,
+    session: account.cookie,
+    other: "__Host-reader=" + db.session("second"),
+    pay: (s, a = 1234) => {
+      status = s;
+      amount = a;
+    },
+  };
+}
+test("Public catalog, publisher hosts and publication lock", async (t) => {
+  const { get, session } = await setup(t, false);
+  for (const path of Object.keys(
+    JSON.parse(fs.readFileSync("dist/routes.json")),
+  )) {
+    const r = await get(path, "", "localhost");
+    assert.equal(r.status, 200);
+    assert.ok(
+      !r.body.includes("PRIVATE_TEST") && !r.body.includes("II. Театр"),
+    );
+    assert.ok(r.body.includes('rel="canonical"'));
+  }
+  for (const host of ["kyiv_syntax.poetry.lol", "kyiv-syntax.poetry.lol"]) {
+    const r = await get("/", "", host);
+    assert.match(r.body, /Київський синтаксис/);
+    assert.match(r.body, /https:\/\/poetry.lol\/eksandr\/poems\/1703/);
+    assert.match(r.body, /t.me\/kyiv_syntax/);
+  }
+  assert.match((await get(work)).body, /Пролог/);
+  assert.equal(
+    (await get("/checkout", session, "poetry.lol", "POST")).status,
+    409,
+  );
+  assert.equal((await get(work + "?page=2", session)).status, 404);
+  assert.equal((await get("/source/2.md")).status, 404);
+  assert.equal((await get("/readers.sqlite")).status, 404);
+});
+test("Access requires verified settlement for this reader, revocation on refund", async (t) => {
+  const { get, session, other, pay } = await setup(t, true);
+  const path = work + "?page=2";
+  assert.equal((await get(path)).location, "/account");
+  assert.equal((await get(path, session)).status, 403);
+  assert.equal(
+    (
+      await get(
+        "/checkout",
+        session,
+        "poetry.lol",
+        "POST",
+        "https://other.invalid",
+      )
+    ).status,
+    403,
+  );
+  const buy = () => get("/checkout", session, "poetry.lol", "POST");
+  const order = await buy();
+  assert.match(order.location, /^https:\/\/test.invalid\//);
+  assert.equal((await buy()).location, order.location);
+  assert.equal((await get(path + "&paid=true", session)).status, 403);
+  pay("paid", 1);
+  assert.equal((await get(path, session)).status, 403);
+  pay("paid");
+  const paid = await get(path, session);
+  assert.match(paid.body, /PRIVATE_TEST &lt;p>/);
+  assert.match(paid.cache, /no-store/);
+  assert.equal((await get(path, other)).status, 403);
+  pay("refunded");
+  assert.equal((await get(path, session)).status, 403);
+  await get("/logout", session, "poetry.lol", "POST");
+  assert.equal((await get(path, session)).location, "/account");
+});
