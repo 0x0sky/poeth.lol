@@ -79,6 +79,7 @@ export function application({
       const u = new URL(origin + req.url);
       const path = u.pathname;
       const host = req.headers.host?.split(":")[0].toLowerCase();
+      if (host === "www.poetry.lol") return go(origin + path + u.search, 308);
       if (publisherAliases.has(host))
         return go(publisherOrigin + path + u.search, 308);
       const onPress = host === "ks.poetry.lol";

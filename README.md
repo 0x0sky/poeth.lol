@@ -16,7 +16,7 @@ Only serve the Node app behind HTTPS. Never expose the checkout, private volume 
 ## Маршрути
 
 poetry.lol/eksandr/poems/1703 — відкритий пролог. Сторінки від ?page=2 вимагають права читання.
-Caddy маршрутизує poetry.lol і *.poetry.lol до одного застосунку зі збереженим Host. Канонічний хост — ks.poetry.lol. Caddy перенаправляє kyiv_syntax.poetry.lol, kyiv-syntax.poetry.lol і kyiv-synantax.poetry.lol на ks.poetry.lol (308, зі збереженням шляху та query); застосунок підтримує ті самі редиректи. Невідомі піддомени повертають 404.
+Caddy маршрутизує poetry.lol і *.poetry.lol до одного застосунку зі збереженим Host. Канонічний хост — ks.poetry.lol. Caddy перенаправляє kyiv_syntax.poetry.lol, kyiv-syntax.poetry.lol і kyiv-synantax.poetry.lol на ks.poetry.lol (308, зі збереженням шляху та query); застосунок підтримує ті самі редиректи. Застосунок також перенаправляє www.poetry.lol на poetry.lol (308). Невідомі піддомени повертають 404.
 Налаштуйте wildcard TLS і перевірте підтримку підкреслення на проксі та в клієнтах.
 До перевірки залиште PRESS_LIVE вимкненим. На головному сайті працюватиме /publishers/kyiv-syntax.
 PRESS_LIVE=1 увімкне перехід на https://ks.poetry.lol. Сесії та оплата лише на poetry.lol.

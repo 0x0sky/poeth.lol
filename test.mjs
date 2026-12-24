@@ -6,6 +6,8 @@ import { store } from "./store.mjs";
 import { application } from "./app.mjs";
 import { request } from "node:http";
 import fs from "node:fs";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 const work = "/eksandr/poems/1703";
 async function setup(t, published) {
   const db = store(":memory:");
@@ -126,6 +128,12 @@ test("Public catalog, publisher hosts and publication lock", async (t) => {
       }
     }
   }
+  for (const method of ["GET", "HEAD"]) {
+    const path = work + "?page=1";
+    const response = await get(path, "", "www.poetry.lol", method);
+    assert.equal(response.status, 308);
+    assert.equal(response.location, "https://poetry.lol" + path);
+  }
   for (const path of ["/", "/account", "/auth/start", "/healthz", work]) {
     assert.equal(
       (await get(path, session, "unregistered.poetry.lol")).status,
@@ -178,4 +186,14 @@ test("Access requires verified settlement for this reader, revocation on refund"
   assert.equal((await get(path, session)).status, 403);
   await get("/logout", session, "poetry.lol", "POST");
   assert.equal((await get(path, session)).location, "/account");
+});
+test("Server exits cleanly on SIGTERM", async (t) => {
+  const child = spawn(process.execPath, ["server.mjs"], {
+    env: { ...process.env, PORT: "0", DB_FILE: ":memory:" },
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  t.after(() => child.kill("SIGKILL"));
+  await once(child.stdout, "data");
+  child.kill("SIGTERM");
+  assert.deepEqual(await once(child, "exit"), [0, null]);
 });

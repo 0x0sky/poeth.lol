@@ -61,6 +61,7 @@ assert.match(await get("/style.css", "ks.poetry.lol"), /@font-face/);
 for (const host of ["kyiv_syntax.poetry.lol", "kyiv-syntax.poetry.lol", "kyiv-synantax.poetry.lol"]) {
   await get("/?ref=alias", host, 308, "https://ks.poetry.lol/?ref=alias");
 }
+await get("/?ref=www", "www.poetry.lol", 308, "https://poetry.lol/?ref=www");
 await get("/", "unregistered.poetry.lol", 404);
 JS
 }
@@ -70,3 +71,6 @@ docker exec "$name" node --input-type=module -e 'import {DatabaseSync} from "nod
 docker restart "$name" >/dev/null
 smoke
 docker exec "$name" node --input-type=module -e 'import {DatabaseSync} from "node:sqlite"; const db=new DatabaseSync("/data/readers.sqlite"); if(!db.prepare("SELECT id FROM accounts WHERE id=?").get("volume-smoke-test"))process.exit(1); db.close()'
+# As PID 1 the server must handle SIGTERM itself, or docker stop ends in SIGKILL.
+docker stop "$name" >/dev/null
+test "$(docker inspect --format '{{.State.ExitCode}}' "$name")" = 0
