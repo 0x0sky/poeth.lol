@@ -30,7 +30,7 @@ import assert from "node:assert/strict";
 import { request } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
 const base = "http://" + process.argv[2] + ":1927";
-async function get(path, host) {
+async function get(path, host, status = 200) {
   const result = await new Promise((resolve, reject) => {
     const req = request(base + path, { headers: { Host: host } }, response => {
       let body = "";
@@ -42,7 +42,7 @@ async function get(path, host) {
     req.setTimeout(3000, () => req.destroy(new Error("Smoke request timed out")));
     req.on("error", reject).end();
   });
-  assert.equal(result.status, 200, path);
+  assert.equal(result.status, status, path);
   return result.body;
 }
 for (let attempt = 0; ; attempt++) {
@@ -55,8 +55,11 @@ for (let attempt = 0; ; attempt++) {
   }
 }
 assert.match(await get("/eksandr/poems/1703", "poetry.lol"), /Пролог/);
-assert.match(await get("/", "kyiv-syntax.poetry.lol"), /Київський синтаксис/);
-assert.match(await get("/style.css", "kyiv-syntax.poetry.lol"), /@font-face/);
+for (const host of ["kyiv_syntax.poetry.lol", "kyiv-syntax.poetry.lol"]) {
+  assert.match(await get("/", host), /Київський синтаксис/);
+  assert.match(await get("/style.css", host), /@font-face/);
+}
+await get("/", "unregistered.poetry.lol", 404);
 JS
 }
 smoke

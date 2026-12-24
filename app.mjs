@@ -10,7 +10,7 @@ const routes = JSON.parse(read("routes.json")),
 const work = "/eksandr/poems/1703",
   press = "/publishers/kyiv-syntax";
 const origin = "https://poetry.lol";
-const publisherOrigin = "https://kyiv-syntax.poetry.lol";
+const publisherOrigin = "https://kyiv_syntax.poetry.lol";
 const types = {
   xml: "application/xml",
   txt: "text/plain",
@@ -78,6 +78,8 @@ export function application({
         "kyiv_syntax.poetry.lol",
         "kyiv-syntax.poetry.lol",
       ].includes(host);
+      // The wildcard ingress delegates publisher host resolution to the catalog.
+      if (host?.endsWith(".poetry.lol") && !onPress) return missing();
       const method = req.method;
       if (method !== "GET" && method !== "HEAD" && method !== "POST")
         return missing();

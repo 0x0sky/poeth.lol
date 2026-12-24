@@ -103,13 +103,19 @@ test("Public catalog, publisher hosts and publication lock", async (t) => {
     assert.match(r.body, /Київський синтаксис/);
     assert.match(
       r.body,
-      /rel="canonical" href="https:\/\/kyiv-syntax\.poetry\.lol\/"/,
+      /rel="canonical" href="https:\/\/kyiv_syntax\.poetry\.lol\/"/,
     );
     assert.equal((await get("/healthz", "", host)).body, "ok\n");
     assert.match(r.body, /https:\/\/poetry.lol\/eksandr\/poems\/1703/);
     assert.match(r.body, /t.me\/kyiv_syntax/);
     // CSP 'self' blocks assets loaded from another host.
     assert.match(r.body, /<link rel="stylesheet" href="\/style.css">/);
+  }
+  for (const path of ["/", "/account", "/auth/start", "/healthz", work]) {
+    assert.equal(
+      (await get(path, session, "unregistered.poetry.lol")).status,
+      404,
+    );
   }
   assert.equal((await get("/healthz")).status, 200);
   assert.equal((await get("/healthz")).body, "ok\n");
