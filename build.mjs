@@ -80,7 +80,14 @@ function page(path, title, desc, body, schema = {}) {
   const full = title + " — poetry.lol";
   put(
     file,
-    `<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(full)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${site + path}"><meta property="og:locale" content="uk_UA"><meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${site + path}"><meta property="og:type" content="website"><meta property="og:image" content="${site}/share.jpg"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, url: site + path, inLanguage: "uk", description: desc, ...schema }).replaceAll("<", "\\u003c")}</script><link rel="stylesheet" href="/style.css"><script defer src="/client.js"></script></head><body>${header}<main>${body}</main><footer>${logo}<a href="/publishers/kyiv-syntax">Київський синтаксис ↗</a></footer>${dialog}</body></html>`,
+    `<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(full)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${site + path}"><meta property="og:locale" content="uk_UA"><meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${site + path}"><meta property="og:type" content="website"><meta property="og:image" content="${site}/share.jpg"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, url: site + path, inLanguage: "uk", description: desc, ...schema }).replaceAll("<", "\\u003c")}</script><link rel="stylesheet" href="/style.css"><script defer src="/client.js"></script></head><body>${header}<main>${body}</main><footer>${logo}${Object.entries(
+      publishers,
+    )
+      .map(
+        ([id, publisher]) =>
+          `<a href="${pub(id)}">${esc(publisher.name)} ↗</a>`,
+      )
+      .join("")}</footer>${dialog}</body></html>`,
   );
 }
 const f = works[0];

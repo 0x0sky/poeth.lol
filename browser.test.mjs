@@ -52,6 +52,7 @@ test(
     const app = application({
       db,
       published: true,
+      pressLive: true,
       pages: ["TEST"],
       price: 1234,
       payment,

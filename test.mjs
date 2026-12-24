@@ -6,8 +6,10 @@ import { store } from "./store.mjs";
 import { application } from "./app.mjs";
 import { request } from "node:http";
 import fs from "node:fs";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 const work = "/eksandr/poems/1703";
-async function setup(t, published) {
+async function setup(t, published, pressLive = false) {
   const db = store(":memory:");
   let status = "pending",
     amount = 1234;
@@ -23,6 +25,7 @@ async function setup(t, published) {
   const app = application({
     db,
     published,
+    pressLive,
     pages: ["PRIVATE_TEST <p>"],
     identity,
     payment,
@@ -98,10 +101,17 @@ test("Public catalog, publisher hosts and publication lock", async (t) => {
     );
     assert.ok(r.body.includes('rel="canonical"'));
   }
-  for (const host of ["ks.poetry.lol"]) {
+  for (const host of [
+    "ks.poetry.lol",
+    "KS.POETRY.LOL.",
+    "ks.poetry.lol.:443",
+  ]) {
     const r = await get("/", "", host);
     assert.match(r.body, /Київський синтаксис/);
-    assert.match(r.body, /rel="canonical" href="https:\/\/ks\.poetry\.lol\/"/);
+    assert.match(
+      r.body,
+      /rel="canonical" href="https:\/\/poetry\.lol\/publishers\/kyiv-syntax"/,
+    );
     assert.equal((await get("/healthz", "", host)).body, "ok\n");
     assert.match(r.body, /https:\/\/poetry.lol\/eksandr\/poems\/1703/);
     assert.match(r.body, /t.me\/kyiv_syntax/);
@@ -112,6 +122,7 @@ test("Public catalog, publisher hosts and publication lock", async (t) => {
     "kyiv_syntax.poetry.lol",
     "kyiv-syntax.poetry.lol",
     "kyiv-synantax.poetry.lol",
+    "kyiv_syntax.poetry.lol.",
   ]) {
     for (const path of [
       "/",
@@ -126,12 +137,31 @@ test("Public catalog, publisher hosts and publication lock", async (t) => {
       }
     }
   }
+  for (const host of ["www.poetry.lol", "www.poetry.lol."]) {
+    for (const method of ["GET", "HEAD"]) {
+      const path = work + "?page=1";
+      const response = await get(path, "", host, method);
+      assert.equal(response.status, 308);
+      assert.equal(response.location, "https://poetry.lol" + path);
+    }
+  }
   for (const path of ["/", "/account", "/auth/start", "/healthz", work]) {
     assert.equal(
       (await get(path, session, "unregistered.poetry.lol")).status,
       404,
     );
   }
+  assert.equal((await get("/publishers/kyiv-syntax")).status, 200);
+  assert.match(
+    (await get("/sitemap.xml")).body,
+    /<loc>https:\/\/poetry\.lol\/publishers\/kyiv-syntax<\/loc>/,
+  );
+  assert.equal((await get("/sitemap.xml", "", "ks.poetry.lol")).status, 404);
+  assert.doesNotMatch(
+    (await get("/robots.txt", "", "ks.poetry.lol")).body,
+    /Sitemap:/,
+  );
+  assert.equal((await get("/", "", "unregistered.poetry.lol.")).status, 404);
   assert.equal((await get("/healthz")).status, 200);
   assert.equal((await get("/healthz")).body, "ok\n");
   assert.match((await get(work)).body, /Пролог/);
@@ -144,6 +174,35 @@ test("Public catalog, publisher hosts and publication lock", async (t) => {
   assert.equal((await get(work + "?page=2", session)).status, 404);
   assert.equal((await get("/source/2.md")).status, 404);
   assert.equal((await get("/readers.sqlite")).status, 404);
+});
+test("Live publishers have their own canonical sitemap", async (t) => {
+  const { get } = await setup(t, false, true);
+  const publisher = "/publishers/kyiv-syntax";
+  const fallback = await get(publisher + "?ref=press");
+  assert.equal(fallback.status, 308);
+  assert.equal(fallback.location, "https://ks.poetry.lol/?ref=press");
+  const page = await get("/", "", "ks.poetry.lol");
+  assert.equal(page.status, 200);
+  assert.match(page.body, /rel="canonical" href="https:\/\/ks\.poetry\.lol\/"/);
+  assert.match(
+    page.body,
+    /property="og:url" content="https:\/\/ks\.poetry\.lol\/"/,
+  );
+  assert.match(page.body, /"url":"https:\/\/ks\.poetry\.lol\/"/);
+  const apexMap = await get("/sitemap.xml");
+  assert.doesNotMatch(apexMap.body, /publishers\/kyiv-syntax|ks\.poetry\.lol/);
+  assert.match(
+    apexMap.body,
+    /<loc>https:\/\/poetry\.lol\/eksandr\/poems\/1703<\/loc>/,
+  );
+  const pressMap = await get("/sitemap.xml", "", "ks.poetry.lol");
+  assert.equal(pressMap.status, 200);
+  assert.match(pressMap.body, /<loc>https:\/\/ks\.poetry\.lol\/<\/loc>/);
+  assert.doesNotMatch(pressMap.body, /https:\/\/poetry\.lol\//);
+  assert.match(
+    (await get("/robots.txt", "", "ks.poetry.lol")).body,
+    /Sitemap: https:\/\/ks\.poetry\.lol\/sitemap\.xml/,
+  );
 });
 test("Access requires verified settlement for this reader, revocation on refund", async (t) => {
   const { get, session, other, pay } = await setup(t, true);
@@ -178,4 +237,20 @@ test("Access requires verified settlement for this reader, revocation on refund"
   assert.equal((await get(path, session)).status, 403);
   await get("/logout", session, "poetry.lol", "POST");
   assert.equal((await get(path, session)).location, "/account");
+});
+test("Server exits cleanly on SIGTERM", { timeout: 10000 }, async (t) => {
+  const child = spawn(process.execPath, ["server.mjs"], {
+    env: { ...process.env, PORT: "0", DB_FILE: ":memory:" },
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  t.after(() => child.kill("SIGKILL"));
+  const exited = once(child, "exit");
+  await Promise.race([
+    once(child.stdout, "data"),
+    exited.then(([code]) => {
+      throw Error("Server exited before listening: " + code);
+    }),
+  ]);
+  child.kill("SIGTERM");
+  assert.deepEqual(await exited, [0, null]);
 });

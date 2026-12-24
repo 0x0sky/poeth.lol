@@ -4,18 +4,42 @@ import http from "node:http";
 import fs from "node:fs";
 import { format } from "./format.mjs";
 import { random, digest } from "./identity.mjs";
+import { publishers } from "./catalog.mjs";
 const read = (f) => fs.readFileSync("dist/" + f, "utf8");
 const routes = JSON.parse(read("routes.json")),
   shell = read("shell.html");
-const work = "/eksandr/poems/1703",
-  press = "/publishers/kyiv-syntax";
+const work = "/eksandr/poems/1703";
 const origin = "https://poetry.lol";
-const publisherOrigin = "https://ks.poetry.lol";
-const publisherAliases = new Set([
-  "kyiv_syntax.poetry.lol",
-  "kyiv-syntax.poetry.lol",
-  "kyiv-synantax.poetry.lol",
-]);
+const publisherHosts = new Map(),
+  publisherPaths = new Map(),
+  publisherAliases = new Map();
+const knownHosts = new Set(["www.poetry.lol"]);
+for (const [id, publisher] of Object.entries(publishers)) {
+  if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(id))
+    throw Error("Invalid publisher slug: " + id);
+  const path = "/publishers/" + id;
+  if (!Object.hasOwn(routes, path))
+    throw Error("Missing publisher route: " + path);
+  const entry = { path, origin: "https://" + publisher.host };
+  for (const [host, alias] of [
+    [publisher.host, false],
+    ...(publisher.aliases ?? []).map((host) => [host, true]),
+  ]) {
+    // Canonical hosts are DNS labels; only legacy aliases may contain underscores.
+    const pattern = alias
+      ? /^[a-z0-9][a-z0-9_-]{0,62}\.poetry\.lol$/
+      : /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.poetry\.lol$/;
+    if (!pattern.test(host) || knownHosts.has(host))
+      throw Error("Invalid or duplicate publisher host: " + host);
+    knownHosts.add(host);
+    (alias ? publisherAliases : publisherHosts).set(host, entry);
+  }
+  publisherPaths.set(path, entry);
+}
+const sitemap = (urls) =>
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+  urls.map((url) => "<url><loc>" + url + "</loc></url>").join("") +
+  "</urlset>";
 const types = {
   xml: "application/xml",
   txt: "text/plain",
@@ -35,6 +59,7 @@ export function application({
   pages = [],
   price,
   payment = null,
+  pressLive = process.env.PRESS_LIVE === "1",
 }) {
   const flows = new Map();
   const released =
@@ -78,10 +103,14 @@ export function application({
     try {
       const u = new URL(origin + req.url);
       const path = u.pathname;
-      const host = req.headers.host?.split(":")[0].toLowerCase();
-      if (publisherAliases.has(host))
-        return go(publisherOrigin + path + u.search, 308);
-      const onPress = host === "ks.poetry.lol";
+      const host = req.headers.host
+        ?.split(":")[0]
+        .toLowerCase()
+        .replace(/\.$/, "");
+      if (host === "www.poetry.lol") return go(origin + path + u.search, 308);
+      const alias = publisherAliases.get(host);
+      if (alias) return go(alias.origin + path + u.search, 308);
+      const onPress = publisherHosts.get(host);
       // The wildcard ingress delegates publisher host resolution to the catalog.
       if (host?.endsWith(".poetry.lol") && !onPress) return missing();
       const method = req.method;
@@ -102,20 +131,42 @@ export function application({
         return res.end("ok\n");
       }
       if (onPress && path === "/") {
-        const absolute = read(routes[press])
-          .replace(/(<a\b[^>]*?\shref=")\//g, "$1" + origin + "/")
-          .replace(origin + press + '"', publisherOrigin + '/"')
-          .replaceAll(origin + press + '"', publisherOrigin + '/"');
-        return res.end(absolute);
+        const absolute = read(routes[onPress.path]).replace(
+          /(<a\b[^>]*?\shref=")\//g,
+          "$1" + origin + "/",
+        );
+        // Before TLS activation the apex catalogue URL remains canonical.
+        if (!pressLive) return res.end(absolute);
+        return res.end(
+          absolute.replaceAll(
+            origin + onPress.path + '"',
+            onPress.origin + '/"',
+          ),
+        );
       }
       if (onPress && Object.hasOwn(routes, path))
         return go(origin + path + u.search);
       if (onPress && path === "/account") return go(origin + "/account");
       if (onPress && path === "/robots.txt") {
         res.setHeader("Content-Type", "text/plain");
-        return res.end("User-agent: *\nAllow: /\n");
+        return res.end(
+          "User-agent: *\nAllow: /\n" +
+            (pressLive ? "Sitemap: " + onPress.origin + "/sitemap.xml\n" : ""),
+        );
       }
-      if (onPress && path === "/sitemap.xml") return missing();
+      if (path === "/sitemap.xml") {
+        if (onPress && !pressLive) return missing();
+        res.setHeader("Content-Type", "application/xml; charset=utf-8");
+        return res.end(
+          sitemap(
+            onPress
+              ? [onPress.origin + "/"]
+              : Object.keys(routes)
+                  .filter((path) => !pressLive || !publisherPaths.has(path))
+                  .map((path) => origin + path),
+          ),
+        );
+      }
       const cookies = Object.fromEntries(
         (req.headers.cookie || "").split(/;\s*/).map((s) => s.split("=")),
       );
@@ -261,12 +312,9 @@ export function application({
         );
       }
       if (page !== null && page !== "1") return missing();
-      if (
-        path === press &&
-        host === "poetry.lol" &&
-        process.env.PRESS_LIVE === "1"
-      )
-        return go(publisherOrigin + "/" + u.search, 308);
+      const publisher = publisherPaths.get(path);
+      if (publisher && host === "poetry.lol" && pressLive)
+        return go(publisher.origin + "/" + u.search, 308);
       if (Object.hasOwn(routes, path)) {
         if (page === "1") return go(path);
         return res.end(read(routes[path]));
