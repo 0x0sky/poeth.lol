@@ -27,7 +27,7 @@ jobs:
       - name: Build and smoke the exact revision
         run: |
           set -Eeuo pipefail
-          image="ghcr.io/0x0sky/poetry.lol:$GITHUB_SHA"
+          image="ghcr.io/0x0sky/poeth.lol:$GITHUB_SHA"
           docker build --tag "$image" .
           bash scripts/smoke-image.sh "$image"
           mkdir -p reader-artifact
@@ -56,7 +56,7 @@ jobs:
       - name: Verify and load the saved image
         run: |
           set -Eeuo pipefail
-          image="ghcr.io/0x0sky/poetry.lol:$GITHUB_SHA"
+          image="ghcr.io/0x0sky/poeth.lol:$GITHUB_SHA"
           (cd reader-artifact && sha256sum --check reader.tar.sha256)
           docker load --input reader-artifact/reader.tar
           test "$(docker image inspect --format '{{.Id}}' "$image")" = "$(cat reader-artifact/image-id)"
@@ -79,7 +79,7 @@ jobs:
       - name: Verify and load the saved image
         run: |
           set -Eeuo pipefail
-          image="ghcr.io/0x0sky/poetry.lol:$GITHUB_SHA"
+          image="ghcr.io/0x0sky/poeth.lol:$GITHUB_SHA"
           (cd reader-artifact && sha256sum --check reader.tar.sha256)
           docker load --input reader-artifact/reader.tar
           test "$(docker image inspect --format '{{.Id}}' "$image")" = "$(cat reader-artifact/image-id)"
@@ -93,14 +93,14 @@ jobs:
         id: push
         run: |
           set -Eeuo pipefail
-          image="ghcr.io/0x0sky/poetry.lol:$GITHUB_SHA"
+          image="ghcr.io/0x0sky/poeth.lol:$GITHUB_SHA"
           docker push "$image"
           digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$image")"
-          [[ "$digest" =~ ^ghcr\.io/0x0sky/poetry\.lol@sha256:[a-f0-9]{64}$ ]]
+          [[ "$digest" =~ ^ghcr\.io/0x0sky/poeth\.lol@sha256:[a-f0-9]{64}$ ]]
           echo "digest=${digest#*@}" >>"$GITHUB_OUTPUT"
           echo "Image: $digest" >>"$GITHUB_STEP_SUMMARY"
       - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
-          subject-name: ghcr.io/0x0sky/poetry.lol
+          subject-name: ghcr.io/0x0sky/poeth.lol
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true

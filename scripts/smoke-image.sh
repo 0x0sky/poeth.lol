@@ -48,21 +48,21 @@ async function get(path, host, status = 200, location) {
 }
 for (let attempt = 0; ; attempt++) {
   try {
-    assert.equal(await get("/healthz", "poetry.lol"), "ok\n");
+    assert.equal(await get("/healthz", "poeth.lol"), "ok\n");
     break;
   } catch (error) {
     if (attempt >= 29) throw error;
     await delay(1000);
   }
 }
-assert.match(await get("/eksandr/poems/1703", "poetry.lol"), /Пролог/);
-assert.match(await get("/", "ks.poetry.lol"), /Київський синтаксис/);
-assert.match(await get("/style.css", "ks.poetry.lol"), /@font-face/);
-for (const host of ["kyiv_syntax.poetry.lol", "kyiv-syntax.poetry.lol", "kyiv-synantax.poetry.lol"]) {
-  await get("/?ref=alias", host, 308, "https://ks.poetry.lol/?ref=alias");
+assert.match(await get("/eksandr/poems/1703", "poeth.lol"), /Пролог/);
+assert.match(await get("/", "ks.poeth.lol"), /Київський синтаксис/);
+assert.match(await get("/style.css", "ks.poeth.lol"), /@font-face/);
+for (const host of ["kyiv_syntax.poeth.lol", "kyiv-syntax.poeth.lol", "kyiv-synantax.poeth.lol"]) {
+  await get("/?ref=alias", host, 308, "https://ks.poeth.lol/?ref=alias");
 }
-await get("/?ref=www", "www.poetry.lol", 308, "https://poetry.lol/?ref=www");
-await get("/", "unregistered.poetry.lol", 404);
+await get("/?ref=www", "www.poeth.lol", 308, "https://poeth.lol/?ref=www");
+await get("/", "unregistered.poeth.lol", 404);
 JS
 }
 smoke
