@@ -1,6 +1,6 @@
 <!-- © 2026 aiaiaiai · aiaiaiai.org -->
 <!-- SPDX-License-Identifier: MPL-2.0 -->
-# poetry.lol
+# poeth.lol
 
 Node.js 24, SQLite, server-delivered HTML and local fonts. Run npm ci, npm test, npm start.
 The server listens on PORT (default 3000). Run node offline.mjs after building for the publisher preview.
@@ -15,15 +15,15 @@ Only serve the Node app behind HTTPS. Never expose the checkout, private volume 
 
 ## Маршрути
 
-poetry.lol/eksandr/poems/1703 — відкритий пролог. Сторінки від ?page=2 вимагають права читання.
-Caddy маршрутизує poetry.lol і *.poetry.lol до одного застосунку зі збереженим Host. Канонічний хост — ks.poetry.lol. Видавництва й псевдоніми визначаються лише в catalog.mjs; застосунок перенаправляє kyiv_syntax.poetry.lol, kyiv-syntax.poetry.lol і kyiv-synantax.poetry.lol на ks.poetry.lol (308, зі збереженням шляху та query). Застосунок також перенаправляє www.poetry.lol на poetry.lol (308). Невідомі піддомени повертають 404.
+poeth.lol/eksandr/poems/1703 — відкритий пролог. Сторінки від ?page=2 вимагають права читання.
+Caddy маршрутизує poeth.lol і *.poeth.lol до одного застосунку зі збереженим Host. Канонічний хост — ks.poeth.lol. Видавництва й псевдоніми визначаються лише в catalog.mjs; застосунок перенаправляє kyiv_syntax.poeth.lol, kyiv-syntax.poeth.lol і kyiv-synantax.poeth.lol на ks.poeth.lol (308, зі збереженням шляху та query). Застосунок також перенаправляє www.poeth.lol на poeth.lol (308). Невідомі піддомени повертають 404.
 Налаштуйте wildcard TLS і перевірте підтримку підкреслення на проксі та в клієнтах.
-До перевірки залиште PRESS_LIVE=0: /publishers/kyiv-syntax працює й залишається canonical у sitemap головного домену. Після перевірки DNS і wildcard HTTPS окремо застосуйте PRESS_LIVE=1 через контракт розгортання. Це вмикає 308 на https://ks.poetry.lol, canonical і sitemap самого видавництва та прибирає застарілий маршрут із sitemap головного домену. Сесії та оплата лише на poetry.lol.
+До перевірки залиште PRESS_LIVE=0: /publishers/kyiv-syntax працює й залишається canonical у sitemap головного домену. Після перевірки DNS і wildcard HTTPS окремо застосуйте PRESS_LIVE=1 через контракт розгортання. Це вмикає 308 на https://ks.poeth.lol, canonical і sitemap самого видавництва та прибирає застарілий маршрут із sitemap головного домену. Сесії та оплата лише на poeth.lol.
 
 ## Акаунти
 
 Один процес із постійним DB_FILE поза каталогом сайту. Спроби входу живуть у пам’яті десять хвилин.
-Зареєструйте окремий публічний OIDC-клієнт 4x-ais із redirect_uri https://poetry.lol/auth/callback
+Зареєструйте окремий публічний OIDC-клієнт 4x-ais із redirect_uri https://poeth.lol/auth/callback
 і задайте AIS_CLIENT_ID. Перед запуском перевірте реєстрацію, вхід і повторний вхід із тим самим sub.
 Без реєстрації клієнта кнопка входу вимкнена. Лімітуйте запити до auth на проксі, виключіть query з логів.
 
@@ -46,6 +46,6 @@ The manual Publish reader image workflow builds, tests and smokes the exact mast
 It never dispatches an infrastructure deploy.
 
 Deployment placement and public routing belong to aiaiaiai-org/infra. The initial HTTPS
-publisher host is ks.poetry.lol; the three legacy aliases redirect permanently.
+publisher host is ks.poeth.lol; the three legacy aliases redirect permanently.
 The wildcard certificate and client compatibility must be verified. Before DNS cutover, leave
 PRESS_LIVE unset locally. See the infra candidate for DNS, deployment and rollback.

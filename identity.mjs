@@ -5,7 +5,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 export const random = () => randomBytes(32).toString("base64url");
 export const digest = (x) => createHash("sha256").update(x).digest("base64url");
 const issuer = "https://auth.aiaiaiai.org",
-  redirect_uri = "https://poetry.lol/auth/callback";
+  redirect_uri = "https://poeth.lol/auth/callback";
 export function ais(client_id) {
   if (!client_id) return null;
   let config, keys;

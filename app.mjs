@@ -9,11 +9,11 @@ const read = (f) => fs.readFileSync("dist/" + f, "utf8");
 const routes = JSON.parse(read("routes.json")),
   shell = read("shell.html");
 const work = "/eksandr/poems/1703";
-const origin = "https://poetry.lol";
+const origin = "https://poeth.lol";
 const publisherHosts = new Map(),
   publisherPaths = new Map(),
   publisherAliases = new Map();
-const knownHosts = new Set(["www.poetry.lol"]);
+const knownHosts = new Set(["www.poeth.lol"]);
 for (const [id, publisher] of Object.entries(publishers)) {
   if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(id))
     throw Error("Invalid publisher slug: " + id);
@@ -27,8 +27,8 @@ for (const [id, publisher] of Object.entries(publishers)) {
   ]) {
     // Canonical hosts are DNS labels; only legacy aliases may contain underscores.
     const pattern = alias
-      ? /^[a-z0-9][a-z0-9_-]{0,62}\.poetry\.lol$/
-      : /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.poetry\.lol$/;
+      ? /^[a-z0-9][a-z0-9_-]{0,62}\.poeth\.lol$/
+      : /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.poeth\.lol$/;
     if (!pattern.test(host) || knownHosts.has(host))
       throw Error("Invalid or duplicate publisher host: " + host);
     knownHosts.add(host);
@@ -107,18 +107,18 @@ export function application({
         ?.split(":")[0]
         .toLowerCase()
         .replace(/\.$/, "");
-      if (host === "www.poetry.lol") return go(origin + path + u.search, 308);
+      if (host === "www.poeth.lol") return go(origin + path + u.search, 308);
       const alias = publisherAliases.get(host);
       if (alias) return go(alias.origin + path + u.search, 308);
       const onPress = publisherHosts.get(host);
       // The wildcard ingress delegates publisher host resolution to the catalog.
-      if (host?.endsWith(".poetry.lol") && !onPress) return missing();
+      if (host?.endsWith(".poeth.lol") && !onPress) return missing();
       const method = req.method;
       if (method !== "GET" && method !== "HEAD" && method !== "POST")
         return missing();
       if (
         method === "POST" &&
-        (req.headers.origin !== origin || host !== "poetry.lol")
+        (req.headers.origin !== origin || host !== "poeth.lol")
       )
         return show("Запит відхилено", 403);
       if (method !== "POST" && ["/logout", "/checkout"].includes(path))
@@ -313,7 +313,7 @@ export function application({
       }
       if (page !== null && page !== "1") return missing();
       const publisher = publisherPaths.get(path);
-      if (publisher && host === "poetry.lol" && pressLive)
+      if (publisher && host === "poeth.lol" && pressLive)
         return go(publisher.origin + "/" + u.search, 308);
       if (Object.hasOwn(routes, path)) {
         if (page === "1") return go(path);

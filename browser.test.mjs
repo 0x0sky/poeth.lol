@@ -13,13 +13,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
-const origin = "https://poetry.lol";
+const origin = "https://poeth.lol";
 const hosts = [
-  "poetry.lol",
-  "ks.poetry.lol",
-  "kyiv_syntax.poetry.lol",
-  "kyiv-syntax.poetry.lol",
-  "kyiv-synantax.poetry.lol",
+  "poeth.lol",
+  "ks.poeth.lol",
+  "kyiv_syntax.poeth.lol",
+  "kyiv-syntax.poeth.lol",
+  "kyiv-synantax.poeth.lol",
 ];
 const listen = async (server) => {
   await new Promise((resolve, reject) => {
@@ -76,7 +76,7 @@ test(
         "-days",
         "1",
         "-subj",
-        "/CN=poetry.lol",
+        "/CN=poeth.lol",
         "-keyout",
         key,
         "-out",
@@ -214,12 +214,12 @@ test(
     for (const alias of hosts.slice(2)) {
       const response = await page.goto("https://" + alias + "/?ref=alias");
       assert.equal(response.status(), 200);
-      assert.equal(page.url(), "https://ks.poetry.lol/?ref=alias");
+      assert.equal(page.url(), "https://ks.poeth.lol/?ref=alias");
       const redirected = await response.request().redirectedFrom().response();
       assert.equal(redirected.status(), 308);
     }
 
-    for (const host of ["ks.poetry.lol"]) {
+    for (const host of ["ks.poeth.lol"]) {
       const errors = [];
       const assetResponses = [];
       const onConsole = (msg) => {
