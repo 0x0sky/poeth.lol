@@ -6,35 +6,35 @@ Node.js 24, SQLite, server-delivered HTML and local fonts. Run npm ci, npm test,
 The server listens on PORT (default 3000). Run node offline.mjs after building for the publisher preview.
 Only serve the Node app behind HTTPS. Never expose the checkout, private volume or database.
 
-## Каталог і права
+## Catalog and rights
 
-Редакційні дані в catalog.mjs. Публічний пролог із 0x0sky/1703-poem, source/uk-UA/00-prologue.md.
-Ім’я автора в каталозі — eksandr. Код під MPL-2.0. Літературний твір зберігає власне авторство.
-Зображення зимового потяга створено за допомогою ImageGen.
-Рукопис, редакційні уривки й персональні дані не додавати до репозиторію або dist.
+Editorial data lives in catalog.mjs. The public prologue comes from 0x0sky/1703-poem, source/uk-UA/00-prologue.md.
+The author's name in the catalog is eksandr. The code is under MPL-2.0. The literary work keeps its own authorship.
+The winter train image was created with ImageGen.
+Do not add the manuscript, editorial excerpts or personal data to the repository or dist.
 
-## Маршрути
+## Routes
 
-poeth.lol/eksandr/poems/1703 — відкритий пролог. Сторінки від ?page=2 вимагають права читання.
-Caddy маршрутизує poeth.lol і *.poeth.lol до одного застосунку зі збереженим Host. Канонічний хост — ks.poeth.lol. Видавництва й псевдоніми визначаються лише в catalog.mjs; застосунок перенаправляє kyiv_syntax.poeth.lol, kyiv-syntax.poeth.lol і kyiv-synantax.poeth.lol на ks.poeth.lol (308, зі збереженням шляху та query). Застосунок також перенаправляє www.poeth.lol на poeth.lol (308). Невідомі піддомени повертають 404.
-Налаштуйте wildcard TLS і перевірте підтримку підкреслення на проксі та в клієнтах.
-До перевірки залиште PRESS_LIVE=0: /publishers/kyiv-syntax працює й залишається canonical у sitemap головного домену. Після перевірки DNS і wildcard HTTPS окремо застосуйте PRESS_LIVE=1 через контракт розгортання. Це вмикає 308 на https://ks.poeth.lol, canonical і sitemap самого видавництва та прибирає застарілий маршрут із sitemap головного домену. Сесії та оплата лише на poeth.lol.
+poeth.lol/eksandr/poems/1703 is the public prologue. Pages from ?page=2 on require reading rights.
+Caddy routes poeth.lol and *.poeth.lol to one app and preserves Host. The canonical publisher host is ks.poeth.lol. Publishers and aliases are defined only in catalog.mjs; the app redirects kyiv_syntax.poeth.lol, kyiv-syntax.poeth.lol and kyiv-synantax.poeth.lol to ks.poeth.lol (308, preserving path and query). The app also redirects www.poeth.lol to poeth.lol (308). Unknown subdomains return 404.
+Set up wildcard TLS and check underscore support in the proxy and in clients.
+Keep PRESS_LIVE=0 until verified: /publishers/kyiv-syntax works and stays canonical in the main domain's sitemap. After verifying DNS and wildcard HTTPS, apply PRESS_LIVE=1 separately through the deployment contract. It enables the 308 to https://ks.poeth.lol and the publisher's own canonical and sitemap, and removes the old route from the main domain's sitemap. Sessions and payments stay on poeth.lol only.
 
-## Акаунти
+## Accounts
 
-Один процес із постійним DB_FILE поза каталогом сайту. Спроби входу живуть у пам’яті десять хвилин.
-Зареєструйте окремий публічний OIDC-клієнт 4x-ais із redirect_uri https://poeth.lol/auth/callback
-і задайте AIS_CLIENT_ID. Перед запуском перевірте реєстрацію, вхід і повторний вхід із тим самим sub.
-Без реєстрації клієнта кнопка входу вимкнена. Лімітуйте запити до auth на проксі, виключіть query з логів.
+One process with a persistent DB_FILE outside the site directory. Sign-in attempts live in memory for ten minutes.
+Register a separate public 4x-ais OIDC client with redirect_uri https://poeth.lol/auth/callback
+and set AIS_CLIENT_ID. Before launch, verify registration, sign-in and a repeat sign-in with the same sub.
+Without a registered client the sign-in button is disabled. Rate-limit auth requests at the proxy and keep query strings out of logs.
 
-## Публікація і продаж
+## Publication and sales
 
-1. Після редакційної публікації встановіть published у true та перебудуйте застосунок.
-2. MANUSCRIPT_FILE — шлях до приватного JSON-масиву непорожніх рядків із продовженням поеми, по одному на сторінку. Не включайте пролог. Монтуйте окремо лише для читання.
-3. PRICE_KOPIYKAS — ціна в копійках. До вибору провайдера server.mjs передає payment=null.
-4. Адаптер має реалізувати origin, checkout({id,amount,currency,returnUrl}) та status(id).
-Checkout має повторно використовувати замовлення за id. Status звертається до провайдера із сервера, перевіряє отримувача, ідентифікатор, валюту й фактичну суму та повертає {id,amount,currency,state}. Підтримані стани pending, paid, refunded. Надати доступ тільки після остаточного списання. Повернення з оплати саме по собі доступу не дає.
-5. Перед підключенням живих платежів потрібні інтеграційні тести обраного провайдера, перевірка повторів, відмов, повернень, зміни ціни й повторної покупки. Поточна версія блокує повторну покупку поверненого замовлення.
+1. After editorial publication, set published to true and rebuild the app.
+2. MANUSCRIPT_FILE is the path to a private JSON array of non-empty strings with the rest of the poem, one per page. Do not include the prologue. Mount it separately and read-only.
+3. PRICE_KOPIYKAS is the price in kopiykas. Until a provider is chosen, server.mjs passes payment=null.
+4. An adapter must implement origin, checkout({id,amount,currency,returnUrl}) and status(id).
+Checkout must reuse the order by id. Status queries the provider from the server, verifies the recipient, identifier, currency and actual amount, and returns {id,amount,currency,state}. Supported states are pending, paid, refunded. Grant access only after final capture. Returning from checkout does not grant access by itself.
+5. Before connecting live payments, add integration tests for the chosen provider and check retries, failures, refunds, price changes and repeat purchases. The current version blocks buying a refunded order again.
 
 ## Container release
 
