@@ -1,6 +1,6 @@
 <!-- © 2026 aiaiaiai · aiaiaiai.org -->
 <!-- SPDX-License-Identifier: MPL-2.0 -->
-# poetry.lol
+# poeth.lol
 
 Node.js 24, SQLite, server-delivered HTML and local fonts. Run npm ci, npm test, npm start.
 The server listens on PORT (default 3000). Run node offline.mjs after building for the publisher preview.
@@ -15,15 +15,15 @@ Do not add the manuscript, editorial excerpts or personal data to the repository
 
 ## Routes
 
-poetry.lol/eksandr/poems/1703 is the public prologue. Pages from ?page=2 on require reading rights.
-Caddy routes poetry.lol and *.poetry.lol to one app and preserves Host. The canonical publisher host is ks.poetry.lol. Publishers and aliases are defined only in catalog.mjs; the app redirects kyiv_syntax.poetry.lol, kyiv-syntax.poetry.lol and kyiv-synantax.poetry.lol to ks.poetry.lol (308, preserving path and query). The app also redirects www.poetry.lol to poetry.lol (308). Unknown subdomains return 404.
+poeth.lol/eksandr/poems/1703 is the public prologue. Pages from ?page=2 on require reading rights.
+Caddy routes poeth.lol and *.poeth.lol to one app and preserves Host. The canonical publisher host is ks.poeth.lol. Publishers and aliases are defined only in catalog.mjs; the app redirects kyiv_syntax.poeth.lol, kyiv-syntax.poeth.lol and kyiv-synantax.poeth.lol to ks.poeth.lol (308, preserving path and query). The app also redirects www.poeth.lol to poeth.lol (308). Unknown subdomains return 404.
 Set up wildcard TLS and check underscore support in the proxy and in clients.
-Keep PRESS_LIVE=0 until verified: /publishers/kyiv-syntax works and stays canonical in the main domain's sitemap. After verifying DNS and wildcard HTTPS, apply PRESS_LIVE=1 separately through the deployment contract. It enables the 308 to https://ks.poetry.lol and the publisher's own canonical and sitemap, and removes the old route from the main domain's sitemap. Sessions and payments stay on poetry.lol only.
+Keep PRESS_LIVE=0 until verified: /publishers/kyiv-syntax works and stays canonical in the main domain's sitemap. After verifying DNS and wildcard HTTPS, apply PRESS_LIVE=1 separately through the deployment contract. It enables the 308 to https://ks.poeth.lol and the publisher's own canonical and sitemap, and removes the old route from the main domain's sitemap. Sessions and payments stay on poeth.lol only.
 
 ## Accounts
 
 One process with a persistent DB_FILE outside the site directory. Sign-in attempts live in memory for ten minutes.
-Register a separate public 4x-ais OIDC client with redirect_uri https://poetry.lol/auth/callback
+Register a separate public 4x-ais OIDC client with redirect_uri https://poeth.lol/auth/callback
 and set AIS_CLIENT_ID. Before launch, verify registration, sign-in and a repeat sign-in with the same sub.
 Without a registered client the sign-in button is disabled. Rate-limit auth requests at the proxy and keep query strings out of logs.
 
@@ -46,6 +46,6 @@ The manual Publish reader image workflow builds, tests and smokes the exact mast
 It never dispatches an infrastructure deploy.
 
 Deployment placement and public routing belong to aiaiaiai-org/infra. The initial HTTPS
-publisher host is ks.poetry.lol; the three legacy aliases redirect permanently.
+publisher host is ks.poeth.lol; the three legacy aliases redirect permanently.
 The wildcard certificate and client compatibility must be verified. Before DNS cutover, leave
 PRESS_LIVE unset locally. See the infra candidate for DNS, deployment and rollback.

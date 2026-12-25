@@ -4,7 +4,7 @@ import fs from "node:fs";
 import { format } from "./format.mjs";
 import sharp from "sharp";
 import { authors, genres, publishers, works } from "./catalog.mjs";
-const site = "https://poetry.lol",
+const site = "https://poeth.lol",
   routes = {},
   map = {};
 const read = (f) => fs.readFileSync(f, "utf8");
@@ -50,7 +50,7 @@ const svg = (d) =>
   "</svg>";
 const mark = svg('<path d="M5.5 3h13v18L12 16.5 5.5 21Z"/>'),
   arrow = svg('<path d="M3 12h17m-7-7 7 7-7 7"/>');
-const logo = '<a class="logo" href="/">poetry<i>.</i>lol</a>';
+const logo = '<a class="logo" href="/">poeth<i>.</i>lol</a>';
 const url = (w) => "/" + w.author + "/" + w.genre + "/" + w.slug;
 const pub = (id) => "/publishers/" + id;
 const save = (w) =>
@@ -77,7 +77,7 @@ function page(path, title, desc, body, schema = {}) {
       ? "index.html"
       : path.slice(1).replace("?page=", "-page-") + ".html";
   map[path] = file;
-  const full = title + " — poetry.lol";
+  const full = title + " — poeth.lol";
   put(
     file,
     `<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(full)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${site + path}"><meta property="og:locale" content="uk_UA"><meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${site + path}"><meta property="og:type" content="website"><meta property="og:image" content="${site}/share.jpg"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "CollectionPage", name: title, url: site + path, inLanguage: "uk", description: desc, ...schema }).replaceAll("<", "\\u003c")}</script><link rel="stylesheet" href="/style.css"><script defer src="/client.js"></script></head><body>${header}<main>${body}</main><footer>${logo}${Object.entries(
@@ -97,13 +97,13 @@ function hero(w, home) {
 page(
   "/",
   "Українська поезія та проза",
-  "Літературна бібліотека poetry.lol. Поеми, проза й збірки віршів. Перший випуск — «1703» автора eksandr.",
+  "Літературна бібліотека poeth.lol. Поеми, проза й збірки віршів. Перший випуск — «1703» автора eksandr.",
   hero(f, true) +
     '<div class="bar"><h2>Бібліотека</h2><a href="/library">Усі твори ' +
     arrow +
     "</a></div>" +
     list(works),
-  { "@type": "WebSite", name: "poetry.lol" },
+  { "@type": "WebSite", name: "poeth.lol" },
 );
 const dir = (label, name, content) =>
   '<section class="dir">' +
@@ -120,7 +120,7 @@ for (const g of ["", ...Object.keys(genres)]) {
   page(
     "/library" + (g ? "/" + g : ""),
     name,
-    name + " на poetry.lol. Оберіть твір для читання.",
+    name + " на poeth.lol. Оберіть твір для читання.",
     dir(
       "Твори",
       name,
@@ -145,7 +145,7 @@ for (const g of ["", ...Object.keys(genres)]) {
 page(
   "/authors",
   "Автори",
-  "Автори та їхні твори на poetry.lol.",
+  "Автори та їхні твори на poeth.lol.",
   dir(
     "Бібліотека",
     "Автори",
@@ -159,7 +159,7 @@ for (const [id, n] of Object.entries(authors)) {
   page(
     "/" + id,
     n,
-    "Твори автора " + n + " на poetry.lol.",
+    "Твори автора " + n + " на poeth.lol.",
     dir(
       "Автор",
       n,
@@ -190,7 +190,7 @@ for (const [id, n] of Object.entries(authors)) {
 page(
   "/publishers",
   "Видавництва",
-  "Літературні видавництва на poetry.lol.",
+  "Літературні видавництва на poeth.lol.",
   dir(
     "Бібліотека",
     "Видавництва",
@@ -240,7 +240,7 @@ put(
   read("dist/index.html")
     .replace(
       /<title>.*?<\/head>/s,
-      '<title>Читацький кабінет · poetry.lol</title><meta name="robots" content="noindex"><link rel="stylesheet" href="/style.css"><script defer src="/client.js"></script></head>',
+      '<title>Читацький кабінет · poeth.lol</title><meta name="robots" content="noindex"><link rel="stylesheet" href="/style.css"><script defer src="/client.js"></script></head>',
     )
     .replace(/<main>.*?<\/main>/s, "<main><!--content--></main>"),
 );

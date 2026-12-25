@@ -10,11 +10,11 @@ export const genres = {
 export const publishers = {
   "kyiv-syntax": {
     name: "Київський синтаксис",
-    host: "ks.poetry.lol",
+    host: "ks.poeth.lol",
     aliases: [
-      "kyiv_syntax.poetry.lol",
-      "kyiv-syntax.poetry.lol",
-      "kyiv-synantax.poetry.lol",
+      "kyiv_syntax.poeth.lol",
+      "kyiv-syntax.poeth.lol",
+      "kyiv-synantax.poeth.lol",
     ],
     links: {
       Instagram: "https://www.instagram.com/kyiv_syntax/",

@@ -39,9 +39,9 @@ async function setup(t, published, pressLive = false) {
   const get = (
     path,
     cookie = "",
-    host = "poetry.lol",
+    host = "poeth.lol",
     method = "GET",
-    origin = "https://poetry.lol",
+    origin = "https://poeth.lol",
   ) =>
     new Promise((resolve, reject) => {
       request(
@@ -102,27 +102,27 @@ test("Public catalog, publisher hosts and publication lock", async (t) => {
     assert.ok(r.body.includes('rel="canonical"'));
   }
   for (const host of [
-    "ks.poetry.lol",
-    "KS.POETRY.LOL.",
-    "ks.poetry.lol.:443",
+    "ks.poeth.lol",
+    "KS.POETH.LOL.",
+    "ks.poeth.lol.:443",
   ]) {
     const r = await get("/", "", host);
     assert.match(r.body, /Київський синтаксис/);
     assert.match(
       r.body,
-      /rel="canonical" href="https:\/\/poetry\.lol\/publishers\/kyiv-syntax"/,
+      /rel="canonical" href="https:\/\/poeth\.lol\/publishers\/kyiv-syntax"/,
     );
     assert.equal((await get("/healthz", "", host)).body, "ok\n");
-    assert.match(r.body, /https:\/\/poetry.lol\/eksandr\/poems\/1703/);
+    assert.match(r.body, /https:\/\/poeth\.lol\/eksandr\/poems\/1703/);
     assert.match(r.body, /t.me\/kyiv_syntax/);
     // CSP 'self' blocks assets loaded from another host.
     assert.match(r.body, /<link rel="stylesheet" href="\/style.css">/);
   }
   for (const host of [
-    "kyiv_syntax.poetry.lol",
-    "kyiv-syntax.poetry.lol",
-    "kyiv-synantax.poetry.lol",
-    "kyiv_syntax.poetry.lol.",
+    "kyiv_syntax.poeth.lol",
+    "kyiv-syntax.poeth.lol",
+    "kyiv-synantax.poeth.lol",
+    "kyiv_syntax.poeth.lol.",
   ]) {
     for (const path of [
       "/",
@@ -133,42 +133,42 @@ test("Public catalog, publisher hosts and publication lock", async (t) => {
       for (const method of ["GET", "HEAD"]) {
         const response = await get(path, "", host, method);
         assert.equal(response.status, 308);
-        assert.equal(response.location, "https://ks.poetry.lol" + path);
+        assert.equal(response.location, "https://ks.poeth.lol" + path);
       }
     }
   }
-  for (const host of ["www.poetry.lol", "www.poetry.lol."]) {
+  for (const host of ["www.poeth.lol", "www.poeth.lol."]) {
     for (const method of ["GET", "HEAD"]) {
       const path = work + "?page=1";
       const response = await get(path, "", host, method);
       assert.equal(response.status, 308);
-      assert.equal(response.location, "https://poetry.lol" + path);
+      assert.equal(response.location, "https://poeth.lol" + path);
     }
   }
   for (const path of ["/", "/account", "/auth/start", "/healthz", work]) {
     assert.equal(
-      (await get(path, session, "unregistered.poetry.lol")).status,
+      (await get(path, session, "unregistered.poeth.lol")).status,
       404,
     );
   }
   assert.equal((await get("/publishers/kyiv-syntax")).status, 200);
   assert.match(
     (await get("/sitemap.xml")).body,
-    /<loc>https:\/\/poetry\.lol\/publishers\/kyiv-syntax<\/loc>/,
+    /<loc>https:\/\/poeth\.lol\/publishers\/kyiv-syntax<\/loc>/,
   );
-  assert.equal((await get("/sitemap.xml", "", "ks.poetry.lol")).status, 404);
+  assert.equal((await get("/sitemap.xml", "", "ks.poeth.lol")).status, 404);
   assert.doesNotMatch(
-    (await get("/robots.txt", "", "ks.poetry.lol")).body,
+    (await get("/robots.txt", "", "ks.poeth.lol")).body,
     /Sitemap:/,
   );
-  assert.equal((await get("/", "", "unregistered.poetry.lol.")).status, 404);
+  assert.equal((await get("/", "", "unregistered.poeth.lol.")).status, 404);
   assert.equal((await get("/healthz")).status, 200);
   assert.equal((await get("/healthz")).body, "ok\n");
   assert.match((await get(work)).body, /Пролог/);
   // "no-referrer" makes browsers send "Origin: null" on form posts.
   assert.equal((await get("/account", session)).referrer, "same-origin");
   assert.equal(
-    (await get("/checkout", session, "poetry.lol", "POST")).status,
+    (await get("/checkout", session, "poeth.lol", "POST")).status,
     409,
   );
   assert.equal((await get(work + "?page=2", session)).status, 404);
@@ -180,28 +180,28 @@ test("Live publishers have their own canonical sitemap", async (t) => {
   const publisher = "/publishers/kyiv-syntax";
   const fallback = await get(publisher + "?ref=press");
   assert.equal(fallback.status, 308);
-  assert.equal(fallback.location, "https://ks.poetry.lol/?ref=press");
-  const page = await get("/", "", "ks.poetry.lol");
+  assert.equal(fallback.location, "https://ks.poeth.lol/?ref=press");
+  const page = await get("/", "", "ks.poeth.lol");
   assert.equal(page.status, 200);
-  assert.match(page.body, /rel="canonical" href="https:\/\/ks\.poetry\.lol\/"/);
+  assert.match(page.body, /rel="canonical" href="https:\/\/ks\.poeth\.lol\/"/);
   assert.match(
     page.body,
-    /property="og:url" content="https:\/\/ks\.poetry\.lol\/"/,
+    /property="og:url" content="https:\/\/ks\.poeth\.lol\/"/,
   );
-  assert.match(page.body, /"url":"https:\/\/ks\.poetry\.lol\/"/);
+  assert.match(page.body, /"url":"https:\/\/ks\.poeth\.lol\/"/);
   const apexMap = await get("/sitemap.xml");
-  assert.doesNotMatch(apexMap.body, /publishers\/kyiv-syntax|ks\.poetry\.lol/);
+  assert.doesNotMatch(apexMap.body, /publishers\/kyiv-syntax|ks\.poeth\.lol/);
   assert.match(
     apexMap.body,
-    /<loc>https:\/\/poetry\.lol\/eksandr\/poems\/1703<\/loc>/,
+    /<loc>https:\/\/poeth\.lol\/eksandr\/poems\/1703<\/loc>/,
   );
-  const pressMap = await get("/sitemap.xml", "", "ks.poetry.lol");
+  const pressMap = await get("/sitemap.xml", "", "ks.poeth.lol");
   assert.equal(pressMap.status, 200);
-  assert.match(pressMap.body, /<loc>https:\/\/ks\.poetry\.lol\/<\/loc>/);
-  assert.doesNotMatch(pressMap.body, /https:\/\/poetry\.lol\//);
+  assert.match(pressMap.body, /<loc>https:\/\/ks\.poeth\.lol\/<\/loc>/);
+  assert.doesNotMatch(pressMap.body, /https:\/\/poeth\.lol\//);
   assert.match(
-    (await get("/robots.txt", "", "ks.poetry.lol")).body,
-    /Sitemap: https:\/\/ks\.poetry\.lol\/sitemap\.xml/,
+    (await get("/robots.txt", "", "ks.poeth.lol")).body,
+    /Sitemap: https:\/\/ks\.poeth\.lol\/sitemap\.xml/,
   );
 });
 test("Access requires verified settlement for this reader, revocation on refund", async (t) => {
@@ -214,14 +214,14 @@ test("Access requires verified settlement for this reader, revocation on refund"
       await get(
         "/checkout",
         session,
-        "poetry.lol",
+        "poeth.lol",
         "POST",
         "https://other.invalid",
       )
     ).status,
     403,
   );
-  const buy = () => get("/checkout", session, "poetry.lol", "POST");
+  const buy = () => get("/checkout", session, "poeth.lol", "POST");
   const order = await buy();
   assert.match(order.location, /^https:\/\/test.invalid\//);
   assert.equal((await buy()).location, order.location);
@@ -235,7 +235,7 @@ test("Access requires verified settlement for this reader, revocation on refund"
   assert.equal((await get(path, other)).status, 403);
   pay("refunded");
   assert.equal((await get(path, session)).status, 403);
-  await get("/logout", session, "poetry.lol", "POST");
+  await get("/logout", session, "poeth.lol", "POST");
   assert.equal((await get(path, session)).location, "/account");
 });
 test("Server exits cleanly on SIGTERM", { timeout: 10000 }, async (t) => {
